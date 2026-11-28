@@ -29,6 +29,7 @@
 
     ruff
     ty
+    vscode-langservers-extracted
   ];
 
   # 3. Dynamic linker fix for pre-compiled binaries/C extensions on NixOS

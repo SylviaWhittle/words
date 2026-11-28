@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 import nltk
+import typst
 from loguru import logger
 from nltk.corpus import wordnet as wn
 
@@ -136,28 +137,57 @@ class WordSifter:
             nltk.data.find("corpora/wordnet")
         except LookupError:
             nltk.download("wordnet", quiet=True)
-        self.word_type = word_type
+        try:
+            nltk.data.find("corpora/names")
+        except LookupError:
+            nltk.download("names", quiet=True)
+
         data_dir.mkdir(parents=True, exist_ok=True)
         self.data_dir = data_dir
         backup_dir.mkdir(parents=True, exist_ok=True)
         self.backup_dir = backup_dir
+        self.file_sort_type = file_sort_type
 
-        self.file_unseen = data_dir / f"unseen_{word_type}.txt"
-        self.file_accepted = data_dir / f"accepted_{word_type}.txt"
-        self.file_rejected = data_dir / f"rejected_{word_type}.txt"
+        self.change_word_type(word_type=word_type)
+
+    def change_word_type(self, word_type: Literal["nouns", "adjectives", "verbs", "names"]) -> None:
+        """Change the word type"""
+        
+        self.word_type = word_type
+
+        self.file_unseen = self.data_dir / f"unseen_{word_type}.txt"
+        self.file_accepted = self.data_dir / f"accepted_{word_type}.txt"
+        self.file_rejected = self.data_dir / f"rejected_{word_type}.txt"
         self.history: list[tuple[str, Literal["accept", "reject"]]] = []
-        self.file_sort_type: Literal["alphabetical", "length"] = file_sort_type
+        self.file_sort_type: Literal["alphabetical", "length"] = self.file_sort_type
 
-        logger.debug("WordSifter constructed, checking and sorting files.")
+        logger.debug(f"WordSifter word type set: {word_type}, checking and sorting files.")
 
         self._ensure_files_exist()
         self.sort_unseen_file()
+
+    def get_word_type(self) -> str:
+        """Get the word type."""
+        return self.word_type
+
+    def toggle_word_type(self) -> None:
+        """Toggle the word type."""
+        if self.word_type == "nouns":
+            self.change_word_type("adjectives")
+        elif self.word_type == "adjectives":
+            self.change_word_type("verbs")
+        elif self.word_type == "verbs":
+            self.change_word_type("names")
+        elif self.word_type == "names":
+            self.change_word_type("nouns")
+        else:
+            raise ValueError(f"Bad word type: {self.word_type}")
 
     def _ensure_files_exist(self):
         if not self.file_unseen.exists():
             if self.word_type == "names":
                 nltk.download("names")
-                words = nltk.corpus.names.words
+                words = nltk.corpus.names.words()
             else:
                 nltk.download("wordnet")
                 word_type_map = {
@@ -175,11 +205,11 @@ class WordSifter:
             self.file_accepted.touch()
             self.file_rejected.touch()
 
-    def load_words_from_file(self) -> list[str]:
+    def load_words_from_file(self, file: Path) -> list[str]:
         """Load all the words from the file"""
         words = [
             line.strip()
-            for line in self.file_unseen.read_text(encoding="utf-8").splitlines()
+            for line in file.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
         logger.debug(f"loading words : got {len(words)} from file {self.file_unseen}")
@@ -189,7 +219,7 @@ class WordSifter:
         """Sort the current unseen words file."""
 
         # Load the words
-        words = self.load_words_from_file()
+        words = self.load_words_from_file(file=self.file_unseen)
         logger.debug(f"sorting : loaded {len(words)} from file.")
         if self.file_sort_type == "alphabetical":
             words = sorted(words)
@@ -210,7 +240,7 @@ class WordSifter:
         """
         # Read the first line without loading the entire file into memory
         logger.debug(f"Loading word from {self.file_unseen}")
-        words = self.load_words_from_file()
+        words = self.load_words_from_file(file=self.file_unseen)
         word = words[0]
         logger.debug(f"found word: [{word}]")
         assert word, "First line of unseen words file is empty."
@@ -229,6 +259,7 @@ class WordSifter:
         number_accepted = len(self.file_accepted.read_text().splitlines())
         number_rejected = len(self.file_rejected.read_text().splitlines())
         return {
+            "word_type": self.word_type,
             "number_unseen": number_unseen,
             "number_accepted": number_accepted,
             "number_rejected": number_rejected,
@@ -336,7 +367,7 @@ class WordSifter:
 
             # Check that the undone word is in the unseen file
 
-            lines = self.load_words_from_file()
+            lines = self.load_words_from_file(file=self.file_unseen)
             if last_word not in lines:
                 logger.warning(
                     f"undo : last word [{last_word}] not in file [{self.file_unseen}]"
@@ -348,6 +379,39 @@ class WordSifter:
             logger.debug("no history to undo")
             return "no history to undo"
 
+
+    def construct_typst_doc_from_accepted_words(self) -> str:
+        """Compile a typst document displaying all accepted words and their definitions."""
+        logger.info("Request to compile a document recieved.")
+        out_file = self.data_dir / f"accepted_{self.word_type}_doc.typ"
+        with self.file_accepted.open(mode="r") as f:
+            words = [word.strip() for word in f.readlines()]
+
+        logger.info(f"Grabbed {len(words)} words from {out_file}. Compiling document text.")
+
+        contents: str = ""
+        # document settings
+        contents += "#set page(columns: 2)\n"
+        contents += '#set page(numbering: "1")\n'
+        contents += '#set text(font: "Libron")\n'
+
+        contents += "= accepted words\n"
+
+        for word in words:
+            definitions = get_definitions(word)
+            contents += f"\n\n== {word}\n"
+            for definition in definitions:
+                definition = definition.replace("`", "'")
+                contents += f"- `{definition}\n`"
+        logger.info(f"writing to file: {out_file}")
+
+        with out_file.open(mode="w") as f:
+            f.write(contents)
+
+        out_file_pdf = out_file.with_suffix(".pdf")
+        typst.compile(input=out_file, output=out_file_pdf, font_paths=[Path("./fonts")])
+        
+        return f"saved document to {out_file_pdf}"
 
 def main():
     """Main function for sorting through word lists."""

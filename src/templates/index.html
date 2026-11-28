@@ -1,241 +1,274 @@
 <!DOCTYPE html>
 <html lang="'en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Word Sifter</title>
-    <style>
-        :root {
-            --background-colour: #121212;
-            --word_card-colour: #1e1e1e;
-            --text: #e0e0e0;
-            --border-colour: #cfcfcf;
-        }
-        body {
-            margin: 0;
-            font-family: system-ui, serif;
-            background: var(--background-colour);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-        }
-        .header {
-            padding: 16px;
-            text-align: center;
-            font-size: 0.9rem;
-            color: #888888;
-            border-bottom: 1px solid #333333;
-        }
-        .word-card-container {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .word-card {
-            background: var(--word_card-colour);
-            border-radius: 2pt;
-            padding: 24px;
-            width: 100%;
-            max-width: 400px;
-            border-color: var(--border-colour);
-            border: 1px solid;
-        }
-        .word {
-            font-size: 2rem;
-        }
-        .definitions {
-            font-size: 0.95rem;
-        }
-        .definition-entry {
-            margin-bottom: 8px;
-        }
-        .actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            padding: 20px;
-            max-width: 440px;
-            /* margin 0 auto is used to center the actions */
-            margin: 0 auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        .meta {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            padding: 20px;
-            max-width: 440px;
-            margin: 0 auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        button {
-            padding: 20px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            border: none;
-            border-radius: 2px;
-            color: var(--text);
-            cursor: pointer;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Word Sifter</title>
+  <style>
+    :root {
+      --background-colour: #121212;
+      --word_card-colour: #1e1e1e;
+      --text: #e0e0e0;
+      --border-colour: #cfcfcf;
+    }
 
-            background-image:
-            /* Solid left and right sides */
-            linear-gradient(var(--border-colour), var(--border-colour)),
-            linear-gradient(var(--border-colour), var(--border-colour)),
+    body {
+      margin: 0;
+      font-family: system-ui, serif;
+      background: var(--background-colour);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
 
-            /* Top-left and top-right corners */
-            linear-gradient(var(--border-colour), var(--border-colour)),
-            /* linear-gradient(var(--border-colour), var(--border-colour)), */
+    .header {
+      padding: 16px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #888888;
+      border-bottom: 1px solid #333333;
+    }
 
-            /* Bottom-left and bottom-right corners */
-            /* linear-gradient(var(--border-colour), var(--border-colour)), */
-            linear-gradient(var(--border-colour), var(--border-colour));
-            
-            background-size: 
-                2px 100%,
-                2px 100%,
-                14px 2px,
-                14px 2px;    
-    
-            background-position:
-                left center,
-                right center,
-                top left,
-                bottom right;
+    .word-card-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
 
-            background-repeat: no-repeat;
+    .word-card {
+      background: var(--word_card-colour);
+      border-radius: 2pt;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      border-color: var(--border-colour);
+      border: 1px solid;
+    }
 
-        }
-        .button-reject {
-            background-color: var(--background-colour);
-        }
-        .button-accept {
-            background-color: var(--background-colour);
-        }
-        .backup {
-            background: #444444;
-            color: var(--text);
-            padding: 12px;
-            font-size: 0.9rem;
-            border-radius: 2px;
-            margin: 20px auto;
-            display: block;
-        }
-        button:active {
-            opacity: 0.8;
-            transform: scale(0.98);
-        }
-        .undo {
-            background: #444444;
-            color: var(--text);
-            padding: 12px;
-            font-size: 0.9rem;
-            border-radius: 2px;
-            margin: 20px auto;
-            display: block;
-        }
-        button:active {
-            opacity: 0.8;
-            transform: scale(0.98);
-        }
-    </style>
+    .word {
+      font-size: 2rem;
+    }
 
-    <div class="header" id="stats">Loading stats...</div>
-    <div class="word-card-container">
-        <div class="word-card" id="card">
-            <div class="word" id="word-title">Loading...</div>
-            <div class="definitions" id="definitions">Loading definitions...</div>      
-            </div>
-        </div>
-        <div class="actions">
-            <button class="button-reject" onclick="submit_decision('reject')">Reject</button>
-            <button class="button-accept" onclick="submit_decision('accept')">Accept</button>
-        </div>
-        <div class="meta">
-            <button class="undo" onclick="undo()">Undo</button>
-            <button class="backup" onclick="create_backup()">Create Backup</button>
-        </div>
+    .definitions {
+      font-size: 0.95rem;
+    }
+
+    .definition-entry {
+      margin-bottom: 8px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 20px;
+      max-width: 440px;
+      /* margin 0 auto is used to center the actions */
+      margin: 0 auto;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 20px;
+      max-width: 440px;
+      margin: 0 auto;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 20px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 2px;
+      color: var(--text);
+      cursor: pointer;
+
+      background-image:
+        /* Solid left and right sides */
+        linear-gradient(var(--border-colour), var(--border-colour)),
+        linear-gradient(var(--border-colour), var(--border-colour)),
+
+        /* Top-left and top-right corners */
+        linear-gradient(var(--border-colour), var(--border-colour)),
+        /* linear-gradient(var(--border-colour), var(--border-colour)), */
+
+        /* Bottom-left and bottom-right corners */
+        /* linear-gradient(var(--border-colour), var(--border-colour)), */
+        linear-gradient(var(--border-colour), var(--border-colour));
+
+      background-size:
+        2px 100%,
+        2px 100%,
+        14px 2px,
+        14px 2px;
+
+      background-position:
+        left center,
+        right center,
+        top left,
+        bottom right;
+
+      background-repeat: no-repeat;
+
+    }
+
+    .button-reject {
+      background-color: var(--background-colour);
+    }
+
+    .button-accept {
+      background-color: var(--background-colour);
+    }
+
+    .button-meta {
+      background: #444444;
+      color: var(--text);
+      padding: 12px;
+      font-size: 0.9rem;
+      border-radius: 2px;
+      margin: 20px auto;
+      display: block;
+    }
+
+    button:active {
+      opacity: 0.8;
+      transform: scale(0.98);
+    }
+  </style>
+
+  <div class="header" id="stats">Loading stats...</div>
+  <div class="word-card-container">
+    <div class="word-card" id="card">
+      <div class="word" id="word-title">Loading...</div>
+      <div class="definitions" id="definitions">Loading definitions...</div>
     </div>
-    <script>
-        let current_word = "";
-        async function load_word_card() {
-            // Get the word card data from the server
-            const word_card_result = await fetch("/api/display_word")
-            // Parse the JSON response
-            const word_card_data = await word_card_result.json();
-            console.log(`Fetched word data: ${word_card_data}`)
+  </div>
+  <div class="actions">
+    <button class="button-reject" onclick="submit_decision('reject')">Reject</button>
+    <button class="button-accept" onclick="submit_decision('accept')">Accept</button>
+  </div>
+  <div class="meta">
+    <button class="button-meta" onclick="undo()">Undo</button>
+    <button class="button-meta" onclick="create_backup()">Create Backup</button>
+  </div>
+  <div class="meta">
+    <button class="button-meta" onclick="compile_accepted_doc()">Render accepted document</button>
+    <button class="button-meta" onclick="toggle_word_type()">Toggle word type</button>
+  </div>
+  <a href="/data/accepted_nouns_doc.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>
+  </div>
+  <script>
+    let current_word = "";
+    async function load_word_card() {
+      // Get the word card data from the server
+      const word_card_result = await fetch("/api/display_word")
+      // Parse the JSON response
+      const word_card_data = await word_card_result.json();
+      console.log(`Fetched word data: ${word_card_data}`)
 
-            if (!word_card_data.word) {
-                document.getElementById("word-title").innerText = "No more words to sift!";
-                document.getElementById("definitions").innerHTML = "";
-                document.getElementById("stats").innerText = "";
-                return;
-            }
+      if (!word_card_data.word) {
+        document.getElementById("word-title").innerText = "No more words to sift!";
+        document.getElementById("definitions").innerHTML = "";
+        document.getElementById("stats").innerText = "";
+        return;
+      }
 
-            current_word = word_card_data.word;
-            console.log(`Loaded word card for: ${current_word}`);
-            document.getElementById("word-title").innerText = current_word;
-            document.getElementById("definitions").innerHTML = word_card_data.definitions.map(def => `<div class="definition-entry">${def}</div>`).join("");
+      current_word = word_card_data.word;
+      console.log(`Loaded word card for: ${current_word}`);
+      document.getElementById("word-title").innerText = current_word;
+      document.getElementById("definitions").innerHTML = word_card_data.definitions.map(def => `<div class="definition-entry">${def}</div>`).join("");
 
-            const stats = word_card_data.stats;
-            document.getElementById("stats").innerText = `Accepted: ${stats.number_accepted}, Rejected: ${stats.number_rejected}, Remaining: ${stats.number_unseen} | (${stats.percentage_completed}% complete)`;
-        }
+      const stats = word_card_data.stats;
+      document.getElementById("stats").innerText = `${stats.word_type} : Accepted: ${stats.number_accepted}, Rejected: ${stats.number_rejected}, Remaining: ${stats.number_unseen} | (${stats.percentage_completed}% complete)`;
+    }
 
-        async function submit_decision(decision) {
-            if (!current_word) {
-                console.error("No current word to submit decision for.");
-                return;
-            }
-            await fetch("/api/decide_word", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ word: current_word, action: decision })
-            });
-            // Load the next word card after submitting the decision
-            await load_word_card();
-        }
+    async function submit_decision(decision) {
+      if (!current_word) {
+        console.error("No current word to submit decision for.");
+        return;
+      }
+      await fetch("/api/decide_word", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({word: current_word, action: decision})
+      });
+      // Load the next word card after submitting the decision
+      await load_word_card();
+    }
 
-        async function undo() {
-            const undo_result = await fetch("/api/undo", {
-                method: "GET"
-            });
-            console.log("undo result:");
-            console.log(undo_result);
-            const undo_data = await undo_result.json();
-            console.log("undo result json data:");
-            console.log(undo_data)          
-            if (undo_data.success) {
-                alert("Undid action.")
-            } else {
-                alert("Failed to undo action.");
-            }
+    async function undo() {
+      const undo_result = await fetch("/api/undo", {
+        method: "GET"
+      });
+      console.log("undo result:");
+      console.log(undo_result);
+      const undo_data = await undo_result.json();
+      console.log("undo result json data:");
+      console.log(undo_data);
+      if (undo_data.success) {
+        alert("Undid action.");
+      } else {
+        alert("Failed to undo action.");
+      }
 
-            // Need to re-load a word card now
-            await load_word_card();
-        }
+      // Need to re-load a word card now
+      await load_word_card();
+    }
 
-        async function create_backup() {
-            const backup_result = await fetch("/api/backup", {
-                method: "POST"
-            });
-            const backup_data = await backup_result.json();
-            if (backup_data.success) {
-                alert("Backup created successfully!");
-            } else {
-                alert("Failed to create backup.");
-            }
-        }
+    async function create_backup() {
+      const backup_result = await fetch("/api/backup", {
+        method: "POST"
+      });
+      const backup_data = await backup_result.json();
+      if (backup_data.success) {
+        alert("Backup created successfully!");
+      } else {
+        alert("Failed to create backup.");
+      }
+    }
 
-        // Todo: maybe add keybord binds for actions?
+    async function compile_accepted_doc() {
+      console.log("requesting document creation");
+      const construct_accepted_doc_result = await fetch("/api/compile_accepted_doc", {
+        method: "GET"
+      });
+      const construct_accepted_doc_data = await construct_accepted_doc_result.json();
+      if (construct_accepted_doc_data.success) {
+        alert("Created document");
+      } else {
+        alert("Failed to create document");
+      }
+    }
 
-        // Load the first word card when the page loads
-        load_word_card();
-    </script>
+    async function toggle_word_type() {
+      const toggle_word_type_result = await fetch("/api/toggle_word_type", {
+        method: "GET"
+      });
+      const toggle_word_type_data = await toggle_word_type_result.json();
+      console.log("Toggled word type")
+      console.log(toggle_word_type_data)
+
+      // Need to re-load a word card now
+      await load_word_card();
+    }
+
+    // Todo: maybe add keybord binds for actions?
+
+    // Load the first word card when the page loads
+    load_word_card();
+  </script>
 </head>
+
 </html>

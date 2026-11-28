@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 from loguru import logger
 
 from words import WordSifter
@@ -22,6 +22,12 @@ def set_up_logger() -> None:
 def create_application(sifter: WordSifter) -> Flask:
 
     app = Flask(__name__)
+
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+
+    @app.route("/data/<path:filename>")
+    def serve_data(filename: str):
+        return send_from_directory(data_dir, filename)
 
     @app.route("/")
     def index():
@@ -48,6 +54,22 @@ def create_application(sifter: WordSifter) -> Flask:
         result_string = sifter.undo()
         return jsonify({"success": True, "result": result_string})
 
+    @app.route("/api/compile_accepted_doc", methods=["GET"])
+    def compile_accepted_doc():
+        logger.info("Webapp: Received request to make a doc")
+        result_string = sifter.construct_typst_doc_from_accepted_words()
+        return jsonify({"success": True, "result": result_string})
+
+    @app.route("/api/toggle_word_type", methods=["GET"])
+    def toggle_word_type():
+        result_string = sifter.toggle_word_type()
+        return jsonify({"success": True, "result": result_string})
+
+    @app.route("/api/get_word_type", methods=["GET"])
+    def get_word_type():
+        result_string = sifter.get_word_type()
+        return jsonify({"success": True, "result": result_string})
+    
     return app
 
 
