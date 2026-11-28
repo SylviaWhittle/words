@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 import nltk
+import polars as pl
 import typst
 from loguru import logger
 from nltk.corpus import wordnet as wn
@@ -26,6 +27,20 @@ def get_definitions(word):
         definitions.append(f"[{pos}] {definition}")
     return definitions
 
+def get_name_data(name: str) -> list[str]:
+    """Get the meaning of a name."""
+    logger.info(f"getting word data for {name}")
+    df = pl.read_csv("./data/names-full.csv")
+    row = df.filter(pl.col("name") == name).row(0, named=True)
+    meaning = str(row["meaning"])
+    origin = str(row["origin_family"])
+    gender = str(row["gender"])
+    return [
+        f"meaning : {meaning}",
+        f"origin : {origin}",
+        f"gender : {gender}",
+    ]
+    
 
 def remove_word_from_file(word, file_path):
     """Remove a word from a file."""
@@ -185,9 +200,11 @@ class WordSifter:
 
     def _ensure_files_exist(self):
         if not self.file_unseen.exists():
+            logger.info(f"no unseen file found for word type {self.word_type}, generating one")
             if self.word_type == "names":
-                nltk.download("names")
-                words = nltk.corpus.names.words()
+                # create an unseen names file by extracting the names from the database
+                df = pl.read_csv("./data/names-full.csv")
+                words = df["name"]                
             else:
                 nltk.download("wordnet")
                 word_type_map = {
@@ -246,7 +263,10 @@ class WordSifter:
         assert word, "First line of unseen words file is empty."
 
         logger.debug(f"getting definitions for [{word}]")
-        definitions = get_definitions(word)
+        if self.word_type == "names":
+            definitions = get_name_data(word)
+        else:
+            definitions = get_definitions(word)
         stats = self.get_stats()
         logger.debug(
             f"Returning word: [{word}], definitions: [{definitions}], stats: [{stats}]"

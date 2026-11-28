@@ -165,7 +165,7 @@
     <button class="button-meta" onclick="compile_accepted_doc()">Render accepted document</button>
     <button class="button-meta" onclick="toggle_word_type()">Toggle word type</button>
   </div>
-  <a href="/data/accepted_nouns_doc.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>
+  <a id="pdf-link" href="/data/accepted_nouns_doc.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>
   </div>
   <script>
     let current_word = "";
@@ -190,6 +190,13 @@
 
       const stats = word_card_data.stats;
       document.getElementById("stats").innerText = `${stats.word_type} : Accepted: ${stats.number_accepted}, Rejected: ${stats.number_rejected}, Remaining: ${stats.number_unseen} | (${stats.percentage_completed}% complete)`;
+
+      // Update the pdf link to match the current word type
+      const pdf_link = document.getElementById("pdf-link");
+      const word_type = stats.word_type.toLowerCase();
+      pdf_link.href = `/data/accepted_${word_type}_doc.pdf`;
+      pdf_link.innerText = `Open ${stats.word_type} pdf`;
+
     }
 
     async function submit_decision(decision) {
